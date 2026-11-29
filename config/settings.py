@@ -72,6 +72,8 @@ INSTALLED_APPS = [
     # Local
     "apps.buses",
     "apps.transit",
+    "apps.devices",
+    "apps.family",
 ]
 
 MIDDLEWARE = [
@@ -187,7 +189,8 @@ API_MAX_PAGE_SIZE = env_int("API_MAX_PAGE_SIZE", 1000)
 # ---------------------------------------------------------------------------
 CORS_ALLOWED_ORIGINS = env_list("CORS_ALLOWED_ORIGINS")
 CORS_ALLOW_ALL_ORIGINS = DEBUG and not CORS_ALLOWED_ORIGINS
-CORS_ALLOW_METHODS = ["GET", "OPTIONS"]
+# Writes are needed by the TrackMate web dashboard (family / sharing endpoints)
+CORS_ALLOW_METHODS = ["GET", "POST", "PATCH", "DELETE", "OPTIONS"]
 
 # ---------------------------------------------------------------------------
 # APSRTC feed integration
@@ -266,6 +269,29 @@ TRANSIT = {
     "SCHEDULE_WINDOW_MIN": env_int("TRANSIT_SCHEDULE_WINDOW_MIN", 180),
     # Trip-update predictions older than this are ignored for ETAs
     "TRIP_UPDATE_MAX_AGE": env_int("TRANSIT_TRIP_UPDATE_MAX_AGE", 900),
+}
+
+# ---------------------------------------------------------------------------
+# TrackMate family location sharing (apps.family)
+# ---------------------------------------------------------------------------
+# PHONE_AUTH_BACKEND:
+#   "firebase" - verify Firebase phone-auth ID tokens (testing; needs FIREBASE_PROJECT_ID)
+#   "dev"      - accept "dev:+919999900001" as a verified phone. Local DEBUG only; refused otherwise.
+#   Production will switch to a DLT SMS OTP backend behind the same interface.
+TRACKMATE = {
+    "PHONE_AUTH_BACKEND": env_str("TRACKMATE_PHONE_AUTH", "dev" if DEBUG else "firebase"),
+    "FIREBASE_PROJECT_ID": env_str("FIREBASE_PROJECT_ID"),
+    "DEFAULT_COUNTRY_CODE": env_str("TRACKMATE_COUNTRY_CODE", "+91"),
+    "ACCESS_TOKEN_MINUTES": env_int("TRACKMATE_ACCESS_TOKEN_MINUTES", 15),
+    "REFRESH_TOKEN_DAYS": env_int("TRACKMATE_REFRESH_TOKEN_DAYS", 30),
+    # Link sent to the family member (TrackMate web /invite/<token>)
+    "INVITE_BASE_URL": env_str("TRACKMATE_INVITE_BASE_URL", "http://localhost:3000/invite/"),
+    "INVITE_DAYS": env_int("TRACKMATE_INVITE_DAYS", 7),
+    # Location history kept this long, then deleted
+    "LOCATION_RETENTION_HOURS": env_int("TRACKMATE_LOCATION_RETENTION_HOURS", 24),
+    # A device counts as "online" if it reported within this many seconds
+    "ONLINE_SECONDS": env_int("TRACKMATE_ONLINE_SECONDS", 300),
+    "MAX_POINTS_PER_UPLOAD": 100,
 }
 
 # ---------------------------------------------------------------------------

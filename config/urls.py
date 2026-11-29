@@ -7,6 +7,9 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     path("api/", include("apps.buses.urls")),
     path("api/", include("apps.transit.urls")),
+    path("api/", include("apps.devices.urls")),
+    # TrackMate family location sharing (contract used by the TrackMate dashboard)
+    path("api/v1/", include("apps.family.urls")),
 ]
 
 handler404 = json_404
