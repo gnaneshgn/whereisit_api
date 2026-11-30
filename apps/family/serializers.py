@@ -232,7 +232,8 @@ def member_dict(membership, devices, session, now) -> dict:
         "phone": membership.account.phone,
         "relationship": membership.relationship,
         "role": membership.role,
-        "status": "ACTIVE" if sharing else "INACTIVE",
+        # The member is active in the family whether or not they share right now ("INACTIVE" = disabled in the UI)
+        "status": "ACTIVE",
         "locationSharing": sharing,
         "sharing": session_dict(session),
         "deviceCount": len(devices),
