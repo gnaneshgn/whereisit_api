@@ -376,6 +376,14 @@ class LocalRouteNumberTests(GtfsTestCase):
         detail = self.client.get(f"/api/buses/V_EAST/").json()["result"]
         self.assertEqual(detail["route_number"], "28A")
 
+    @override_settings(LOCAL_ROUTE_NUMBERS_ANY_SERVICE={"X100": "Airport"})
+    def test_any_service_number_applies_to_non_city_route(self):
+        # Like AM10: a single route the feed tags Intercity, but riders know it by a number
+        found = self.client.get("/api/routes/search/", {"q": "airport"}).json()["results"]
+        self.assertEqual([(r["route_number"], r["route_code"]) for r in found], [("Airport", "X100")])
+        stop = self.client.get("/api/stops/search/", {"q": "stop 3"}).json()["results"][0]
+        self.assertEqual({r["route_number"] for r in stop["routes"]}, {"28A", "Airport"})
+
 
 class DownloadTests(FeedTestCase):
     def test_download_extracts_only_gtfs_files(self):

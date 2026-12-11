@@ -255,6 +255,26 @@ GTFS_DIR = Path(env_str("GTFS_DIR") or BASE_DIR / "data" / "apsrtc")
 LOCAL_ROUTE_NUMBERS = {
     "B011": "6A",
     "JN01": "38K",
+    "A011": "52D",
+    "CH15": "300C",
+    "F017": "28Z/H",
+    "G035": "68K",
+    "K151": "400Y",
+    "CH03": "48A",
+    "KV03": "28A",
+    "F091": "28",
+    "A232": "60C",
+    "IT02": "211",
+    "AR04": "69",
+    "TV03": "222R",
+    "KV01": "222K",
+    "K121": "999",
+    "VZ13": "111V",
+}
+# Same, but applied whatever the route's service type. Only for codes used by a
+# single city route in the feed (AM10 is tagged Intercity · Aero Express).
+LOCAL_ROUTE_NUMBERS_ANY_SERVICE = {
+    "AM10": "Airport",
 }
 TRANSIT = {
     # GPS further than this from the trip's road = off route (no stop is reported)
