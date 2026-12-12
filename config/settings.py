@@ -270,6 +270,16 @@ LOCAL_ROUTE_NUMBERS = {
     "KV01": "222K",
     "K121": "999",
     "VZ13": "111V",
+    "DV05":"12D",
+    "AO22":"6H",
+    "AS02":"600",
+    "GH13":"63C",
+    "JP01":"411V",
+    "A033":"900k",
+    "CH16":"500",
+    "AS02":"600",
+    "BO23":"55T",
+    "G009":"541",
 }
 # Same, but applied whatever the route's service type. Only for codes used by a
 # single city route in the feed (AM10 is tagged Intercity · Aero Express).
