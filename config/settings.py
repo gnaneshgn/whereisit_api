@@ -251,6 +251,11 @@ SERVICE_AREA_BBOX = _parse_bbox(env_str("SERVICE_AREA_BBOX"))
 # GTFS static + trip progress (apps.transit)
 # ---------------------------------------------------------------------------
 GTFS_DIR = Path(env_str("GTFS_DIR") or BASE_DIR / "data" / "apsrtc")
+# Nightly "is there a new GTFS?" check, run by `sync_live_feed --loop`. Hour is India time.
+GTFS_AUTO_UPDATE = env_bool("GTFS_AUTO_UPDATE", True)
+GTFS_UPDATE_HOUR = env_int("GTFS_UPDATE_HOUR", 3)
+if not 0 <= GTFS_UPDATE_HOUR <= 23:
+    raise ImproperlyConfigured("GTFS_UPDATE_HOUR must be between 0 and 23")
 # Rider-facing bus numbers for APSRTC schedule codes (City services only; see apps/transit/route_numbers.py)
 LOCAL_ROUTE_NUMBERS = {
     "B011": "6A",
@@ -280,6 +285,8 @@ LOCAL_ROUTE_NUMBERS = {
     "AS02":"600",
     "BO23":"55T",
     "G009":"541",
+    "JN14":"211",
+    "PP20":"25P"
 }
 # Same, but applied whatever the route's service type. Only for codes used by a
 # single city route in the feed (AM10 is tagged Intercity · Aero Express).

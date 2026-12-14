@@ -242,13 +242,21 @@ def gps_status_counts(now: datetime | None = None) -> dict:
 
 def _gtfs_overview() -> dict | None:
     """Imported GTFS static feed and how many live buses have trip progress."""
-    from apps.transit.services.trip_context import active_feed  # transit depends on buses
+    from apps.transit.services.gtfs_update import last_check  # transit depends on buses
+    from apps.transit.services.trip_context import active_feed
 
     feed = active_feed()
     if feed is None:
         return None
+    check = last_check()
+    published = check.get("published_version")
     return {
         "version": feed.version or None,
+        # Filled by the nightly update check; null until it has run once
+        "published_version": published,
+        "is_latest": feed.version == published if published else None,
+        "last_checked_at": iso_utc(check.get("checked_at")),
+        "last_check_status": check.get("status"),
         "imported_at": iso_utc(feed.imported_at),
         "service_start": feed.service_start.isoformat() if feed.service_start else None,
         "service_end": feed.service_end.isoformat() if feed.service_end else None,

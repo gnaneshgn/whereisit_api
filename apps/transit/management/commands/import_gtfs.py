@@ -4,7 +4,7 @@ from pathlib import Path
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 
-from apps.transit.services import trip_context
+from apps.transit.services import gtfs_update, trip_context
 from apps.transit.services.gtfs_import import GtfsImportError, download_gtfs, import_gtfs
 
 
@@ -28,7 +28,19 @@ class Command(BaseCommand):
             help="Do nothing when a GTFS feed is already imported (safe to run on every deploy)",
         )
 
+        parser.add_argument(
+            "--if-changed", action="store_true",
+            help="Compare with the published version and download + import only when it differs",
+        )
+
     def handle(self, *args, **options):
+        if options["if_changed"]:
+            result = gtfs_update.update_if_changed()
+            line = f"GTFS {result.status}: published {result.published_version or '?'} {result.message}".rstrip()
+            if result.status == gtfs_update.UpdateStatus.FAILED:
+                raise CommandError(line)
+            self.stdout.write(line)
+            return
         if options["if_missing"]:
             feed = trip_context.active_feed()
             if feed is not None:

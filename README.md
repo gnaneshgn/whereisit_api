@@ -24,8 +24,16 @@ python manage.py runserver
 ```
 
 No `data/` folder (e.g. on a server)? `python manage.py import_gtfs --download` fetches
-`APSRTC_GTFS_URL` (21 MB zip) and imports it. Re-run either command whenever the feed is
-updated; the swap is atomic and running workers pick it up within 30 s.
+`APSRTC_GTFS_URL` (21 MB zip) and imports it. The swap is atomic and running workers pick it
+up within 30 s.
+
+**New GTFS versions** are picked up automatically: `sync_live_feed --loop` runs
+`import_gtfs --if-changed` every night at 3:00 AM India time, in a separate process. It compares
+`static_feed_version` in status.json with the imported version and downloads only when they
+differ. A feed with less than half the current routes, stops or trips is rejected and the old
+data stays. Run the same command by hand to check at any time. The `gtfs` block of
+`/api/feed/status/` shows `published_version`, `is_latest`, `last_checked_at` and `last_check_status`.
+With Celery instead of the loop, schedule that command yourself.
 
 Open http://127.0.0.1:8000/api/buses/live/?bbox=17.60,83.00,17.95,83.45 to see live buses in Visakhapatnam.
 
@@ -42,7 +50,7 @@ Pick one of these:
 
 | Mode | Command(s) | When |
 |---|---|---|
-| Simple loop | `python manage.py sync_live_feed --loop` | Local development |
+| Simple loop | `python manage.py sync_live_feed --loop` | Local development, single-container deploys |
 | Celery (prod-like) | `celery -A config worker --pool=solo -l INFO` **and** `celery -A config beat -l INFO` | Staging / production |
 
 `--pool=solo` is required on Windows; on Linux use the default prefork pool.
@@ -359,6 +367,7 @@ The important ones:
 | `SERVICE_AREA_BBOX` | empty | Restrict every API response to an area (e.g. Vizag) |
 | `APSRTC_*_TIMEOUT`, `APSRTC_MAX_RETRIES` | 5 / 30 / 2 | HTTP behaviour |
 | `GTFS_DIR` | `data/apsrtc` | Folder read by `import_gtfs` |
+| `GTFS_AUTO_UPDATE` / `GTFS_UPDATE_HOUR` | True / 3 | Nightly GTFS version check in the sync loop (hour in India time) |
 | `APSRTC_GTFS_URL` | reclaim.city zip | Used by `import_gtfs --download` |
 | `TRANSIT_OFF_ROUTE_M` / `TRANSIT_AT_STOP_M` | 150 / 60 | Off-route distance and the "at the stop" radius |
 | `TRANSIT_JOURNEY_WALK_RADIUS_M` / `TRANSIT_SAME_STOP_RADIUS_M` | 500 / 150 | Journey stop matching |
@@ -389,5 +398,4 @@ The important ones:
   - journeys with one change
   - places along the remaining route (OpenStreetMap POIs within ~400 m of `path_ahead`)
   - crowd levels from opt-in rider pings
-  - a scheduled `import_gtfs --download`
   - PostgreSQL index tuning

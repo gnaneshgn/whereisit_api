@@ -191,7 +191,24 @@ def download_gtfs(url: str, destination: Path) -> Path:
     return destination
 
 
-def import_gtfs(directory, *, source_label: str = "") -> ImportStats:
+def read_feed_version(directory) -> str:
+    info = next(_rows(Path(directory), "feed_info", required=False) or iter(()), {}) or {}
+    return (info.get("feed_version") or "").strip()[:64]
+
+
+def _reject_if_shrunk(min_keep_ratio: float, **new_counts) -> None:
+    """Raise when a new feed has lost too much compared with the active one."""
+    feed = GtfsFeed.objects.filter(is_active=True).order_by("-imported_at").first()
+    if feed is None:
+        return
+    for name, new in new_counts.items():
+        old = getattr(feed, f"{name}_count")
+        if new < old * min_keep_ratio:
+            raise GtfsImportError(f"new GTFS looks incomplete: {new} {name}s, currently {old}. Keeping the current data.")
+
+
+def import_gtfs(directory, *, source_label: str = "", min_keep_ratio: float | None = None) -> ImportStats:
+    """``min_keep_ratio``: refuse a feed with less than this share of the active routes/stops/trips."""
     started = time.monotonic()
     directory = Path(directory)
     stats = ImportStats()
@@ -332,6 +349,9 @@ def import_gtfs(directory, *, source_label: str = "") -> ImportStats:
 
     used_stop_ids = {row[3] for row in pattern_stop_rows}
     stop_rows = [Stop(stop_id=sid, name=v[0], latitude=v[1], longitude=v[2]) for sid, v in stops.items() if sid in used_stop_ids]
+
+    if min_keep_ratio is not None:
+        _reject_if_shrunk(min_keep_ratio, route=len(route_rows), stop=len(stop_rows), trip=len(trip_rows))
 
     starts = [_parse_date(c.get("start_date")) for c in calendar]
     ends = [_parse_date(c.get("end_date")) for c in calendar]
